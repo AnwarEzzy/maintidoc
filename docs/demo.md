@@ -2,11 +2,10 @@
 
 ## Préparer
 
-1. Démarrer les conteneurs PostgreSQL et embeddings dans Docker Desktop.
-2. Vérifier qu'Ollama fonctionne avec les deux tags indiqués dans le README.
-3. Lancer `uv run streamlit run app.py` et ouvrir l'URL locale.
-4. Charger `examples/maintenance_demo.pdf` puis cliquer sur **Indexer ce PDF**.
-5. Observer la fin du traitement et sélectionner le document s'il ne l'est pas.
+1. Démarrer le groupe `maintidoc` dans Docker Desktop et ouvrir http://127.0.0.1:8501.
+2. Choisir `maintenance_demo.pdf` dans la bibliothèque.
+3. Si le fichier n'y figure pas, ouvrir **Ajouter un PDF**, charger
+   `examples/maintenance_demo.pdf` et cliquer sur **Préparer le PDF**.
 
 Le manuel MX-10 décrit une machine fictive. Il contient du texte, un tableau
 et une image pour démontrer le logiciel sans donner de procédure réelle.
@@ -16,8 +15,8 @@ et une image pour démontrer le logiciel sans donner de procédure réelle.
 | Question | Ce qu'il faut montrer |
 | --- | --- |
 | Que signifie le voyant STATUS orange du MX-10 ? | Passage original, sens du voyant, page 1 |
-| Quels libellés sont visibles sur le panneau de commande MX-10 ? | Outil descriptions, source automatique, image page 2 |
-| Montre l'image du panneau de commande MX-10. | Recherche CLIP, image candidate et référence |
+| Quels libellés sont visibles sur le panneau de commande MX-10 ? | Libellés du panneau et source page 2 |
+| Montre l'image du panneau de commande MX-10. | Image du panneau et page correspondante |
 | Quelle est la capitale de l'Italie ? | Refus car le document n'apporte pas la réponse |
 
 Ouvrir les sources, afficher une page originale et télécharger le PDF. Les

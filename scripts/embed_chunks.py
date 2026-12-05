@@ -1,6 +1,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -8,7 +9,7 @@ from urllib.request import Request, urlopen
 
 MODEL_NAME = "BAAI/bge-m3"
 EMBEDDING_DIMENSION = 1024
-EMBEDDING_URL = "http://127.0.0.1:8080/embed"
+EMBEDDING_URL = os.getenv("EMBEDDING_URL", "http://127.0.0.1:8080/embed")
 
 
 parser = argparse.ArgumentParser(

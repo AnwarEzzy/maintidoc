@@ -1,6 +1,7 @@
 import argparse
 import base64
 import json
+import os
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -10,7 +11,7 @@ from PIL import Image
 
 
 MODEL_NAME = "qwen3-vl:2b-instruct-q4_K_M"
-CHAT_URL = "http://127.0.0.1:11434/api/chat"
+CHAT_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/") + "/api/chat"
 
 DESCRIPTION_PROMPT = """
 Describe only the directly visible content of this image in French.

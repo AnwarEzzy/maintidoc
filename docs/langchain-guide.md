@@ -108,9 +108,8 @@ Lis dans cet ordre : `SearchRoute`, `build_tools`, puis `answer_with_agent`.
 5. Il termine la collecte avec `SEARCH_COMPLETE`.
 
 Le registre `sources` associe chaque nœud à un identifiant stable pendant la
-question : `S1`, `S2`, etc. La liste `trace` enregistre les outils réellement
-exécutés et leurs requêtes. L'interface affiche cette trace sous « Recherches
-effectuées ». Il ne s'agit pas d'un accès au raisonnement interne du modèle.
+question : `S1`, `S2`, etc. Le champ `trace` dans la sortie de `scripts.agent`
+contient les outils exécutés et leurs requêtes.
 
 La boucle est bornée. Les outils servent uniquement à lire les documents.
 Ils ne commandent aucun équipement et ne créent aucun ticket.
@@ -142,8 +141,8 @@ Dans Streamlit, sélectionne le manuel fictif puis demande successivement :
 5. Demande une information présente uniquement dans un autre PDF. Le filtre
    doit empêcher de l'utiliser pour répondre sur le manuel actif.
 
-Pour chaque essai, ouvre « Sources vérifiables » et « Recherches effectuées ».
-Tu peux ensuite comparer la trace aux fonctions dans `scripts/agent.py`.
+Pour chaque essai, ouvre **Sources** dans l'interface. Pour retrouver l'outil
+utilisé, rejoue la question avec `scripts.agent` et consulte le champ `trace`.
 
 Références : [Agents LangChain](https://docs.langchain.com/oss/python/langchain/agents),
 [ChatOllama](https://docs.langchain.com/oss/python/integrations/chat/ollama).

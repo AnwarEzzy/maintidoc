@@ -5,9 +5,23 @@ maxUploadSize = 50
 [browser]
 gatherUsageStats = false
 
+[client]
+toolbarMode = "minimal"
+
 [theme]
-primaryColor = "#147D64"
-backgroundColor = "#F8FAFC"
-secondaryBackgroundColor = "#EEF3F6"
-textColor = "#142C3A"
+base = "light"
+primaryColor = "#9A422B"
+backgroundColor = "#F4F3EC"
+secondaryBackgroundColor = "#FCFBF6"
+textColor = "#202E2D"
+borderColor = "#D8DED4"
+showWidgetBorder = true
+baseRadius = "0.45rem"
 font = "sans serif"
+
+[theme.sidebar]
+primaryColor = "#EBB99F"
+backgroundColor = "#172B29"
+secondaryBackgroundColor = "#233B37"
+textColor = "#F4F1E6"
+borderColor = "#4B625C"

@@ -21,7 +21,7 @@ from sqlalchemy.engine import URL
 
 
 EMBEDDING_DIMENSION = 1024
-EMBEDDING_URL = "http://127.0.0.1:8080/embed"
+EMBEDDING_URL = os.getenv("EMBEDDING_URL", "http://127.0.0.1:8080/embed")
 
 
 def search_chunks(
@@ -102,8 +102,8 @@ def search_chunks(
         drivername="postgresql+psycopg2",
         username=os.getenv("POSTGRES_USER", "maintidoc"),
         password=password,
-        host="127.0.0.1",
-        port=5433,
+        host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
+        port=int(os.getenv("POSTGRES_PORT", "5433")),
         database=os.getenv("POSTGRES_DB", "maintidoc"),
     )
 

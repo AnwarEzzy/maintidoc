@@ -49,6 +49,71 @@ services:
     volumes:
       - bge_model_cache:/data
 
+  ollama:
+    build: ./docker/ollama
+    image: maintidoc-ollama:0.40.16-cuda12
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: "0"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_NOPRUNE: "1"
+      OLLAMA_NO_CLOUD: "1"
+    ports:
+      # Native Ollama can keep port 11434; container clients use ollama:11434.
+      - "127.0.0.1:11435:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+      - ${OLLAMA_MODELS_SOURCE:-ollama_models}:/root/.ollama/models:${OLLAMA_MODELS_ACCESS:-rw}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  app:
+    build: .
+    image: maintidoc-app:local
+    init: true
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-maintidoc}
+      POSTGRES_USER: ${POSTGRES_USER:-maintidoc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      EMBEDDING_URL: http://embeddings:80/embed
+      OLLAMA_BASE_URL: http://ollama:11434
+      MAINTIDOC_AGENT_KEEP_ALIVE: 2m
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ./data:/app/data
+      - clip_model_cache:/home/maintidoc/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      embeddings:
+        condition: service_started
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 5m
+
 volumes:
   postgres_data:
   bge_model_cache:
+  ollama_data:
+  ollama_models:
+  clip_model_cache:

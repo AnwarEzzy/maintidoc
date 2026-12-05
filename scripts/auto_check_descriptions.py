@@ -2,6 +2,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
@@ -15,7 +16,7 @@ from scripts.describe_visuals import save_progress
 
 VISION_MODEL = "qwen3-vl:2b-instruct-q4_K_M"
 JUDGE_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
-CHAT_URL = "http://127.0.0.1:11434/api/chat"
+CHAT_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/") + "/api/chat"
 
 TEXT_LIST = {
     "type": "array",

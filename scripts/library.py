@@ -21,7 +21,8 @@ def database():
         raise ValueError("Renseigne POSTGRES_PASSWORD dans .env.")
     url = URL.create(
         "postgresql+psycopg2", username=os.getenv("POSTGRES_USER", "maintidoc"),
-        password=password, host="127.0.0.1", port=5433,
+        password=password, host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
+        port=int(os.getenv("POSTGRES_PORT", "5433")),
         database=os.getenv("POSTGRES_DB", "maintidoc"),
     )
     engine = create_engine(url, connect_args={"connect_timeout": 5})
@@ -76,6 +77,9 @@ def source_pdf(document: str) -> Path | None:
             return local_asset(record["pdf_path"])
     # Compatibility with the course PDF indexed manually before the dashboard.
     if Path(document).name == document:
+        uploaded = ROOT / "data" / "uploads" / document
+        if uploaded.is_file():
+            return uploaded
         candidate = ROOT.parent / document
         if candidate.is_file() and candidate.suffix.lower() == ".pdf":
             return candidate

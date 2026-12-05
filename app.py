@@ -2,8 +2,8 @@
 
 import logging
 import threading
-import time
-from io import BytesIO
+from html import escape
+from pathlib import Path
 
 import pymupdf
 import streamlit as st
@@ -14,21 +14,56 @@ from scripts.ingest_pdf import ingest_pdf
 from scripts.library import list_documents, local_asset, source_pdf
 
 
-st.set_page_config(page_title="MaintiDoc · Assistant documentaire", page_icon="📘", layout="wide")
-st.markdown("""
-<style>
-.block-container {max-width: 1120px; padding-top: 2.4rem;}
-[data-testid="stSidebar"] {border-right: 1px solid #dce5e9;}
-h1 {letter-spacing: -.04em;}
-[data-testid="stChatMessage"] {border: 1px solid #e0e8ed; border-radius: 14px;}
-</style>
-""", unsafe_allow_html=True)
+st.set_page_config(page_title="MaintiDoc", layout="wide")
+st.html(Path(__file__).with_name("ui") / "atelier.css")
 
-TOOL_LABELS = {
-    "search_passages": "Passages du PDF",
-    "search_descriptions": "Descriptions automatiques",
-    "search_images": "Recherche visuelle CLIP",
+SOURCE_LABELS = {
+    "pdf_text": "Extrait du PDF",
+    "visual_description": "Description automatique",
+    "visual_reference": "Visuel retrouvé",
 }
+
+
+def suggested_questions(document_name):
+    if document_name == "maintenance_demo.pdf":
+        return (
+            "Que signifie le voyant STATUS orange du MX-10 ?",
+            "Quels libellés sont visibles sur le panneau de commande ?",
+            "Montre l’image du panneau de commande MX-10.",
+        )
+    if "attention is all you need" in document_name.lower():
+        return (
+            "Comment fonctionne l’attention multi-tête ?",
+            "Quels libellés sont visibles dans le schéma du Transformer ?",
+            "Montre le schéma de l’architecture du Transformer.",
+        )
+    return (
+        "Quels sont les points essentiels de ce document ?",
+        "Quels tableaux sont présentés et à quelles pages ?",
+        "Montre un schéma important de ce document.",
+    )
+
+
+def queue_question(question):
+    st.session_state["suggested_question"] = question
+
+
+def show_workspace(document_name):
+    if document_name:
+        label = "Document consulté"
+        title = escape(document_name)
+        intro = "Posez une question pour retrouver les passages et les pages qui y répondent."
+    else:
+        label = "Bibliothèque"
+        title = "Consulter un document"
+        intro = "Ajoutez un PDF dans la barre latérale pour commencer."
+    st.html(f"""
+        <section class="md-workspace">
+            <div class="md-file-label">{label}</div>
+            <h1>{title}</h1>
+            <p>{intro}</p>
+        </section>
+    """)
 
 
 @st.cache_resource
@@ -44,24 +79,31 @@ def display_image(path):
         st.image(Image.alpha_composite(background, rgba).convert("RGB"), width="stretch")
 
 
-def display_response(message, message_index):
+def display_response(message, message_index, document_name):
     st.markdown(message["content"])
     sources = message.get("sources", [])
     if any(s["source_type"] == "visual_description" for s in sources):
         st.caption("Cette réponse utilise une description automatique d'image, qui peut contenir des erreurs.")
     if sources:
-        with st.expander(f"Sources vérifiables · {len(sources)}"):
+        show_visual = all(source["source_type"] == "visual_reference" for source in sources)
+        with st.expander(f"Sources · {len(sources)}", expanded=show_visual):
             for index, source in enumerate(sources):
-                st.write(f"[{source['id']}] {source['document']} — page {source['page']}")
-                if source["source_type"] == "visual_reference":
-                    st.caption("Visuel retrouvé par similarité CLIP ; son contenu n'a pas été analysé pendant cette recherche.")
-                else:
+                source_type = SOURCE_LABELS.get(source["source_type"], "Source")
+                st.html(f"""
+                    <div class="md-source">
+                        <span class="md-source-id">{escape(source['id'])}</span>
+                        <div><strong>{escape(document_name)}</strong>
+                        <span>Page {escape(str(source['page']))} · {escape(source_type)}</span></div>
+                    </div>
+                """)
+                if source["source_type"] != "visual_reference":
                     st.text(source["text"])
                 if source.get("image_path"):
                     try:
                         display_image(local_asset(source["image_path"]))
-                    except (ValueError, OSError) as error:
-                        st.warning(f"Image indisponible : {error}")
+                    except (ValueError, OSError):
+                        logging.warning("Source image unavailable", exc_info=True)
+                        st.warning("Le visuel n’est pas disponible. Consultez la page du PDF.")
                 pdf_path = source_pdf(source["document"])
                 if pdf_path and st.toggle(
                     "Afficher la page originale", key=f"page_{message_index}_{index}",
@@ -70,113 +112,96 @@ def display_response(message, message_index):
                         page_number = int(source["page"]) - 1
                         if 0 <= page_number < len(pdf):
                             st.image(pdf[page_number].get_pixmap(dpi=110, alpha=False).tobytes("png"), width="stretch")
-                st.divider()
-    if message.get("trace"):
-        with st.expander("Recherches effectuées"):
-            for event in message["trace"]:
-                st.write(f"**{TOOL_LABELS[event['tool']]}** · {event['results']} résultat(s)")
-                st.caption(event["query"])
+                if index + 1 < len(sources):
+                    st.divider()
 
 
 st.session_state.setdefault("messages", [])
 with st.sidebar:
-    st.title("📘 MaintiDoc")
-    st.caption("Votre documentation, avec ses références.")
-    st.subheader("Ajouter un document")
-    upload = st.file_uploader("Manuel ou article PDF", type=["pdf"])
-    st.caption("Texte extractible requis · 50 Mo maximum. Le premier traitement peut prendre plusieurs minutes.")
-    if st.button("Indexer ce PDF", disabled=upload is None, type="primary", width="stretch"):
-        try:
-            with st.status("Indexation en cours…", expanded=True) as status:
-                progress = st.empty()
-                with workload_lock():
-                    report = ingest_pdf(upload.getvalue(), upload.name, progress.write)
-                status.update(label="Document prêt", state="complete", expanded=False)
-            st.session_state["selected_document"] = report["document"]
-            st.session_state["last_report"] = report
-            st.session_state["messages"] = []
-            st.rerun()
-        except Exception as error:
-            logging.exception("PDF ingestion failed")
-            st.error("L'indexation a échoué. Après correction, relance le même PDF pour reprendre.")
-            with st.expander("Détail de l'erreur"):
-                st.code(str(error))
-
+    st.html('<div class="md-brand">MaintiDoc</div>')
     try:
         documents = list_documents()
     except Exception:
+        logging.exception("Document library unavailable")
         documents = []
-        st.warning("Base indisponible. Démarre PostgreSQL dans Docker Desktop, puis actualise.")
-    st.subheader("Document consulté")
+        st.warning("Les documents sont momentanément indisponibles.")
+
     names = [d["document"] for d in documents]
     display_names = {d["document"]: d["display_name"] for d in documents}
     selected = st.session_state.get("selected_document")
-    if names:
-        if selected not in names:
-            st.session_state["selected_document"] = names[0]
-        selected = st.selectbox(
-            "Les réponses concernent ce PDF uniquement", names,
-            format_func=lambda name: display_names[name], key="selected_document",
-        )
-        record = next(d for d in documents if d["document"] == selected)
-        st.caption(f"{record['passages']} passages · {record['descriptions']} descriptions indexées")
-        pdf_path = source_pdf(selected)
-        if pdf_path:
-            st.download_button("Télécharger le PDF source", pdf_path.read_bytes(),
-                               file_name=display_names[selected], mime="application/pdf", width="stretch")
-    else:
-        selected = None
-        st.info("Ajoute et indexe un PDF pour commencer.")
-    if st.button("Nouvelle conversation", width="stretch"):
+    library = st.container()
+
+    # Handle uploads before constructing the selection widget, which owns its key.
+    with st.expander("Ajouter un PDF", expanded=not names):
+        upload = st.file_uploader("Fichier PDF", type=["pdf"], label_visibility="collapsed")
+        st.caption("Le PDF doit contenir du texte sélectionnable.")
+        if st.button("Préparer le PDF", disabled=upload is None, type="primary", width="stretch"):
+            try:
+                with st.spinner("Préparation du PDF… Cela peut prendre quelques minutes."), workload_lock():
+                    report = ingest_pdf(upload.getvalue(), upload.name)
+                st.session_state["selected_document"] = report["document"]
+                st.session_state["messages"] = []
+                st.rerun()
+            except Exception:
+                logging.exception("PDF ingestion failed")
+                st.error("Le PDF n’a pas pu être préparé. Vérifiez le fichier, puis réessayez.")
+
+    with library:
+        if names:
+            if selected not in names:
+                st.session_state["selected_document"] = names[0]
+            selected = st.selectbox(
+                "Document à consulter", names,
+                format_func=lambda name: display_names[name], key="selected_document",
+            )
+            pdf_path = source_pdf(selected)
+            if pdf_path:
+                st.download_button("Télécharger le PDF", pdf_path.read_bytes(),
+                                   file_name=display_names[selected], mime="application/pdf", width="stretch")
+        else:
+            selected = None
+
+    if selected and st.button("Nouvelle conversation", width="stretch"):
         st.session_state["messages"] = []
         st.rerun()
-    if st.button("Actualiser les documents", width="stretch"):
-        st.rerun()
-    st.divider()
-    st.caption("Assistant documentaire. Aucun équipement n'est piloté. Les décisions de maintenance restent au technicien habilité.")
 
 if st.session_state.get("conversation_document") != selected:
     st.session_state["messages"] = []
     st.session_state["conversation_document"] = selected
 
-st.caption("ASSISTANT DOCUMENTAIRE · ÉTAPE 1")
-st.title("Une question sur votre document ?")
-st.write("Retrouvez les explications, tableaux et schémas, puis consultez les pages citées.")
-if selected:
-    st.caption(f"Document actif : {display_names[selected]}")
-report = st.session_state.get("last_report", {})
-if report.get("document") == selected:
-    for warning in report.get("warnings", []):
-        st.warning(warning)
+document_name = display_names.get(selected, "")
+show_workspace(document_name)
 
-if not st.session_state["messages"]:
-    st.info("Exemples : « Explique ce mécanisme », « Quels libellés figurent dans le schéma ? », « Montre le tableau des résultats ».")
+suggestion = st.session_state.pop("suggested_question", None)
+if selected and not st.session_state["messages"] and not suggestion:
+    with st.container(key="md_starters"):
+        st.markdown("### Premières questions")
+        for index, prompt in enumerate(suggested_questions(document_name)):
+            st.button(prompt, key=f"starter_{index}", width="stretch", type="tertiary",
+                      icon=":material/arrow_outward:", on_click=queue_question, args=(prompt,))
 
 for index, message in enumerate(st.session_state["messages"]):
-    with st.chat_message(message["role"]):
+    avatar = ":material/person:" if message["role"] == "user" else ":material/menu_book:"
+    with st.chat_message(message["role"], avatar=avatar):
         if message["role"] == "assistant":
-            display_response(message, index)
+            display_response(message, index, document_name)
         else:
             st.write(message["content"])
 
-question = st.chat_input("Posez une question sur le PDF sélectionné…", disabled=selected is None)
-if question:
+question = st.chat_input("Posez une question sur le PDF…", disabled=selected is None) or suggestion
+if question and selected:
     history = [{"role": m["role"], "content": m["content"]} for m in st.session_state["messages"]]
     st.session_state["messages"].append({"role": "user", "content": question})
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=":material/person:"):
         st.write(question)
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=":material/menu_book:"):
         try:
-            started = time.monotonic()
             with st.spinner("Recherche dans le document…"), workload_lock():
                 response = answer_with_agent(question, document=selected, history=history)
             message = {"role": "assistant", "content": response["answer"],
-                       "sources": response["sources"], "trace": response["trace"]}
+                       "sources": response["sources"]}
             st.session_state["messages"].append(message)
-            display_response(message, len(st.session_state["messages"]) - 1)
-            st.caption(f"Réponse préparée en {time.monotonic() - started:.1f} s")
-        except Exception as error:
+            display_response(message, len(st.session_state["messages"]) - 1, document_name)
+        except Exception:
             logging.exception("Agent request failed")
-            st.error("La réponse n'a pas pu être produite. Vérifie les services et réessaie.")
-            with st.expander("Détail de l'erreur"):
-                st.code(str(error))
+            st.error("La recherche n’a pas abouti. Réessayez dans un instant.")

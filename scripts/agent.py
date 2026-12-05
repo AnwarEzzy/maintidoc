@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import uuid
 from typing import Literal
@@ -44,6 +45,7 @@ Select the FIRST search tool for a PDF question. Do not answer the question.
 search_passages: definitions, explanations, numerical values, table contents.
 search_descriptions: read labels or describe the layout/content of a diagram.
 search_images: locate/show a picture, diagram or table image (short English query).
+If the question also requests an explanation or values, start with passages or descriptions.
 Use the conversation to resolve references in follow-up questions.
 For questions outside the PDF, choose search_passages to check for evidence.
 Return the tool name and a relevant search query in the required JSON format.
@@ -154,12 +156,12 @@ def answer_with_agent(
     sources, trace = {}, []
     llm = model if model is not None else ChatOllama(
         model=MODEL_NAME,
-        base_url="http://127.0.0.1:11434",
+        base_url=os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
         temperature=0,
         seed=42,
         num_ctx=8192,
         num_predict=768,
-        keep_alive=0,
+        keep_alive=os.getenv("MAINTIDOC_AGENT_KEEP_ALIVE") or 0,
         client_kwargs={"timeout": 300},
     )
     messages = [
@@ -171,6 +173,14 @@ def answer_with_agent(
     routing_model = router if router is not None else llm.with_structured_output(
         SearchRoute, method="json_schema",
     )
+
+    def first_visual_result():
+        if not trace or trace[0]["tool"] != "search_images" or not trace[0]["results"]:
+            return None
+        source = next(iter(sources.values()), None)
+        if source and source["source_type"] == "visual_reference" and source["image_path"]:
+            return source
+        return None
 
     @wrap_model_call
     def require_first_search(request, handler):
@@ -189,6 +199,8 @@ def answer_with_agent(
                 "name": route.tool, "args": {"query": query},
                 "id": f"search_{uuid.uuid4().hex}",
             }])
+        if first_visual_result():
+            return AIMessage(content="SEARCH_COMPLETE")
         return handler(request)
 
     agent = create_agent(
@@ -212,6 +224,16 @@ def answer_with_agent(
     evidence = list(sources.values())
     if not evidence:
         response = {"answer": NO_CONTEXT_ANSWER, "sources": []}
+    elif source := first_visual_result():
+        # A request to display a visual can be fulfilled with its page and image
+        # reference alone. A text answer would require evidence of its content.
+        response = {
+            "answer": (
+                f"Le visuel le plus proche de votre recherche se trouve "
+                f"à la page {source['page']} [{source['id']}]."
+            ),
+            "sources": [source],
+        }
     else:
         generated = llm.invoke([
             {"role": "system", "content": SYSTEM_PROMPT},

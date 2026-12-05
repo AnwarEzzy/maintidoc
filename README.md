@@ -29,14 +29,38 @@ decisions remain with authorized technicians.
 | Text embeddings | BAAI/bge-m3, 1024 dimensions, TEI CPU in Docker |
 | Visual embeddings | OpenCLIP ViT-B-32 / laion2b_s34b_b79k, 512 dimensions, PyTorch CPU |
 | Vector storage | PostgreSQL 17 + pgvector in Docker |
-| Text LLM | `qwen3:4b-instruct-2507-q4_K_M` through native Ollama |
-| Vision LLM | `qwen3-vl:2b-instruct-q4_K_M` through native Ollama |
+| Text LLM | `qwen3:4b-instruct-2507-q4_K_M` through Ollama |
+| Vision LLM | `qwen3-vl:2b-instruct-q4_K_M` through Ollama |
 | Agent / client | LangChain + ChatOllama / Streamlit |
 
 FastAPI, Angular, fine-tuning, MCP, intervention history and tickets are outside
 this milestone. Streamlit directly calls the Python application functions.
 
-## Run locally — PowerShell
+## Start everything with Docker Desktop
+
+The Compose project contains **app**, **ollama**, **embeddings** and **postgres**.
+The default Ollama service uses an NVIDIA GPU through Docker Desktop/WSL2.
+
+One-time setup: create `.env` from `.env.example`, set `POSTGRES_PASSWORD`, then:
+
+```powershell
+docker compose up -d --build
+```
+
+The first build installs Python dependencies in the app image. Missing Qwen
+models are downloaded once before the app starts. Existing models can also
+be mounted read-only; see [the Docker guide](docs/docker.md).
+
+After setup, open **Docker Desktop → Containers → maintidoc → Start** to
+start all four containers. Once `app` is healthy, open
+**http://127.0.0.1:8501**. No separate terminal, Windows Python environment or
+native Ollama application is needed for this mode.
+
+Starting Docker Desktop alone does not start these containers automatically.
+Use the group's **Stop** button when finished. PostgreSQL data, uploaded PDFs
+and model caches persist across container stops.
+
+## Native Python development — PowerShell alternative
 
 Install Python/uv, Docker Desktop and a version of Ollama supporting the model
 tags below. Run the commands from the repository directory.
@@ -50,7 +74,7 @@ Edit `.env` and set a non-empty `POSTGRES_PASSWORD`. Keep that file private.
 Create the database and embedding containers:
 
 ```powershell
-docker compose up -d
+docker compose up -d postgres embeddings
 docker compose ps
 docker compose logs --tail 20 embeddings
 ```
@@ -73,7 +97,8 @@ uv run streamlit run app.py
 ```
 
 Open the local URL printed by Streamlit, normally **http://127.0.0.1:8501**.
-Upload `examples/maintenance_demo.pdf` and click **Indexer ce PDF**. This small,
+Open **Ajouter un PDF**, upload `examples/maintenance_demo.pdf`, and click
+**Préparer le PDF**. This small,
 fictional manual is included for a reproducible demonstration; it is not a real
 maintenance procedure. The first CLIP use downloads its weights.
 
@@ -133,6 +158,7 @@ not establish that every generated claim is correct.
 - [Technical note, requirements and limitations](docs/technical-note.md)
 - [Demonstration checklist](docs/demo.md)
 - [Qwen installation notes](docs/llm-setup.md)
+- [Docker Desktop startup and model reuse](docs/docker.md)
 
 Uploaded PDFs, generated artifacts, model caches and credentials are not
 versioned. PostgreSQL and the TEI model cache persist in Docker volumes.

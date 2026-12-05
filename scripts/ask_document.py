@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -8,11 +9,11 @@ from scripts.search_chunks import search_chunks
 
 
 MODEL_NAME = "qwen3:4b-instruct-2507-q4_K_M"
-CHAT_URL = "http://127.0.0.1:11434/api/chat"
+CHAT_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/") + "/api/chat"
 
 NO_CONTEXT_ANSWER = (
     "Je ne trouve pas suffisamment d'informations "
-    "dans les passages retrouves pour repondre."
+    "dans les passages retrouvés pour répondre."
 )
 
 SYSTEM_PROMPT = """

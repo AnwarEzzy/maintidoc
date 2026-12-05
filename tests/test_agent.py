@@ -79,6 +79,23 @@ class AgentTests(unittest.TestCase):
             "search_passages", "search_descriptions",
         ])
 
+    @patch("scripts.library.has_visuals", return_value=True)
+    @patch("scripts.search_visuals.search_visuals")
+    def test_request_to_show_a_diagram_returns_its_image_and_page(self, search, _):
+        image_path = "data/processed/figure.png"
+        search.return_value = result("figure", "", image_path=image_path)
+        model = ToolCallingModel(responses=[
+            AIMessage(content="SEARCH_COMPLETE"),
+            AIMessage(content="INSUFFICIENT_CONTEXT"),
+        ])
+        router = RunnableLambda(lambda _: SearchRoute(tool="search_images", query="architecture diagram"))
+        response = answer_with_agent(
+            "Montre le schéma de l’architecture.", "manual.pdf", model=model, router=router,
+        )
+        search.assert_called_once_with("architecture diagram", 1, document="manual.pdf")
+        self.assertIn("page 3 [S1]", response["answer"])
+        self.assertEqual(response["sources"][0]["image_path"], image_path)
+
 
 if __name__ == "__main__":
     unittest.main()

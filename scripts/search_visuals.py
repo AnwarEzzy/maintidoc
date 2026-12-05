@@ -96,8 +96,8 @@ def search_visuals(
         drivername="postgresql+psycopg2",
         username=os.getenv("POSTGRES_USER", "maintidoc"),
         password=password,
-        host="127.0.0.1",
-        port=5433,
+        host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
+        port=int(os.getenv("POSTGRES_PORT", "5433")),
         database=os.getenv("POSTGRES_DB", "maintidoc"),
     )
 

@@ -1,0 +1,112 @@
+.stMainBlockContainer {
+    max-width: 66rem;
+    padding-top: clamp(4rem, 8vw, 7rem);
+}
+
+[data-testid="stSidebar"] {
+    border-right: 1px solid #2e4540;
+}
+
+.md-brand {
+    margin: 0.3rem 0 1.35rem;
+    color: #f4f1e6;
+    font: 500 1.9rem / 1.12 Georgia, serif;
+    letter-spacing: -0.035em;
+}
+
+[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] {
+    border: 1px dashed #647a72;
+    padding: 0.8rem 0.65rem;
+}
+
+.md-workspace {
+    padding: clamp(1.45rem, 3.3vw, 2.8rem);
+    border: 1px solid #d8ded4;
+    border-top: 4px solid #9a422b;
+    border-radius: 0.35rem;
+    background: #fcfbf6;
+}
+
+.md-workspace h1 {
+    margin: 0;
+    padding: 0;
+    font: 500 clamp(1.7rem, 3.6vw, 3.15rem) / 1.12 Georgia, serif;
+    letter-spacing: -0.055em;
+    color: #202e2d;
+    overflow-wrap: anywhere;
+}
+
+.md-workspace p {
+    max-width: 28rem;
+    margin: 1rem 0 0;
+    color: #4b5a54;
+    line-height: 1.5;
+}
+
+.md-file-label {
+    margin-bottom: 0.65rem;
+    color: #40574e;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.st-key-md_starters {
+    max-width: 44rem;
+    margin-top: clamp(0.9rem, 2.6vw, 1.8rem);
+}
+
+.st-key-md_starters h3 {
+    font-size: 1.24rem;
+    padding-bottom: 0;
+}
+
+.st-key-md_starters [data-testid="stButton"] button {
+    justify-content: flex-start;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid #d8ded4;
+    border-radius: 0.35rem;
+    background: #fcfbf6;
+    color: #273b36;
+    text-align: left;
+}
+
+.st-key-md_starters [data-testid="stButton"] button:hover {
+    border-color: #9a422b;
+    color: #833722;
+}
+
+.st-key-md_starters [data-testid="stButton"] button > div {
+    justify-content: flex-start;
+}
+
+[data-testid="stChatMessage"] {
+    border: 1px solid #d8ded4;
+    border-radius: 0.45rem;
+}
+
+[data-testid="stChatMessage"] [data-testid="stText"] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.md-source {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    color: #263b34;
+    overflow-wrap: anywhere;
+}
+
+.md-source-id {
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.25rem;
+    background: #e6ede4;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.md-source div span {
+    display: block;
+    font-size: 0.82rem;
+    color: #506358;
+}
