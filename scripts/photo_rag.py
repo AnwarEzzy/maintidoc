@@ -1,6 +1,7 @@
 """Ground questions about a user photo in the selected maintenance PDF."""
 
 import json
+import os
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -12,7 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from scripts.agent import validate_answer
 from scripts.ask_document import MODEL_NAME, NO_CONTEXT_ANSWER
 from scripts.library import has_visuals
-from scripts.photo import observe_photo, structured_chat
+from scripts.photo import has_visible_detail, observe_photo, structured_chat
+from scripts.reranker import rank_passages
 from scripts.search_chunks import search_chunks
 
 
@@ -53,17 +55,31 @@ def fuse_passages(rankings: Sequence[Sequence[BaseNode]], visual_pages: Sequence
     return sorted(passages, key=lambda passage: passage.retrieval_score, reverse=True)
 
 
+def photo_query(question: str, description: str) -> str:
+    return f"{question[:1000]}\nIndices visibles : {description[:700]}"
+
+
+def merge_visual_pages(photo_pages: list[int], text_image_pages: list[int]) -> list[int]:
+    scores: dict[int, float] = {}
+    for ranking in (photo_pages, text_image_pages):
+        for rank, page in enumerate(ranking, 1):
+            scores[page] = scores.get(page, 0.0) + 1 / (10 + rank)
+    return sorted(scores, key=scores.__getitem__, reverse=True)
+
+
 def retrieve_photo_passages(question: str, photo: bytes, document: str, description: str) -> list[Passage]:
-    enriched_query = f"{question[:1000]}\nIndices visibles : {description[:700]}"
+    enriched_query = photo_query(question, description)
     plain = search_chunks(question[:1000], 12, document=document).nodes or []
     enriched = search_chunks(enriched_query, 12, document=document).nodes or []
     visual_pages = []
     on_visual_pages = []
     if has_visuals(document):
+        from scripts.multilingual_clip import multilingual_page_order
         from scripts.search_visuals import search_by_photo
 
-        hits = search_by_photo(photo, 3, document).nodes or []
-        visual_pages = list(dict.fromkeys(hit.metadata["page"] for hit in hits))
+        hits = search_by_photo(photo, 6, document).nodes or []
+        photo_pages = list(dict.fromkeys(hit.metadata["page"] for hit in hits))
+        visual_pages = merge_visual_pages(photo_pages, multilingual_page_order(enriched_query, hits))[:3]
         if visual_pages:
             on_visual_pages = search_chunks(
                 enriched_query, 6, document=document, pages=tuple(visual_pages),
@@ -92,8 +108,16 @@ def answer_about_photo(question: str, photo: bytes, document: str) -> dict:
     if not document or len(question) > 3000:
         raise ValueError("Choisissez un PDF et posez une question de 3 000 caractères maximum.")
 
+    if not has_visible_detail(photo):
+        return {
+            "status": "clarify",
+            "answer": "Le détail demandé n’est pas visible. Pouvez-vous joindre une photo plus nette du panneau ?",
+            "sources": [],
+            "uncertainty": "",
+        }
+
     observation = observe_photo(photo, question)
-    if observation.clarification or not observation.description:
+    if observation.target_visibility != "visible" or observation.clarification or not observation.description:
         return {
             "status": "clarify",
             "answer": observation.clarification or "Pouvez-vous préciser le détail à examiner sur la photo ?",
@@ -102,7 +126,11 @@ def answer_about_photo(question: str, photo: bytes, document: str) -> dict:
         }
 
     description = " ".join([observation.description, *observation.labels])
-    passages = retrieve_photo_passages(question, photo, document, description)
+    passages = retrieve_photo_passages(question, photo, document, description)[:20]
+    ranking = rank_passages(
+        photo_query(question, description), [passage.node.text for passage in passages],
+        os.getenv("MAINTIDOC_RERANKER", "none"),
+    )
     sources = [
         {
             "id": f"S{rank}",
@@ -112,7 +140,7 @@ def answer_about_photo(question: str, photo: bytes, document: str) -> dict:
             "image_path": passage.node.metadata.get("image_path"),
             "text": passage.node.text[:1500],
         }
-        for rank, passage in enumerate(passages[:5], 1)
+        for rank, passage in enumerate((passages[index] for index in ranking[:5]), 1)
     ]
     if not sources:
         return {"status": "insufficient_context", "answer": NO_CONTEXT_ANSWER,

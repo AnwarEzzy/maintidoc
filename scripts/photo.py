@@ -2,9 +2,10 @@
 
 import os
 from io import BytesIO
+from typing import Literal
 
 from ollama import Client
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps, ImageStat, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 
 from scripts.describe_image import MODEL_NAME
@@ -23,10 +24,15 @@ class PhotoObservation(BaseModel):
 
     description: str = Field(max_length=500)
     labels: list[str] = Field(max_length=8)
+    target_visibility: Literal["visible", "uncertain", "not_visible"]
     clarification: str = Field(max_length=250)
 
 
 OBSERVATION_PROMPT = """Observe la photo pour répondre à la question jointe.
+Les détails mentionnés dans la question sont des hypothèses. Confirme-les uniquement
+s'ils sont visibles sur l'image. Renseigne target_visibility par visible si le
+détail demandé est reconnaissable, uncertain si tu hésites ou not_visible s'il est
+absent. Une image uniforme ou floue ne permet pas de confirmer un voyant.
 Renseigne description avec les seuls détails visibles utiles à la question.
 Renseigne labels avec les lettres ou références réellement lisibles sur la photo.
 Si le détail demandé est hors cadre, illisible ou ambigu, demande dans clarification
@@ -78,3 +84,11 @@ def observe_photo(photo: bytes, question: str) -> PhotoObservation:
         {"role": "system", "content": OBSERVATION_PROMPT},
         {"role": "user", "content": question, "images": [photo]},
     ])
+
+
+def has_visible_detail(photo: bytes) -> bool:
+    """Reject nearly uniform frames without asking a model to interpret them."""
+    with Image.open(BytesIO(photo)) as image:
+        sample = image.convert("RGB")
+        sample.thumbnail((128, 128), Image.Resampling.BOX)
+        return max(ImageStat.Stat(sample).stddev) >= 2

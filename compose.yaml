@@ -92,6 +92,7 @@ services:
       EMBEDDING_URL: http://embeddings:80/embed
       OLLAMA_BASE_URL: http://ollama:11434
       MAINTIDOC_AGENT_KEEP_ALIVE: 2m
+      MAINTIDOC_RERANKER: ${MAINTIDOC_RERANKER:-none}
     ports:
       - "127.0.0.1:8501:8501"
     volumes:

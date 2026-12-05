@@ -3,9 +3,8 @@
 A multimodal document assistant for maintenance technicians. Upload a PDF,
 ask a question, and inspect the cited excerpts, figures and original pages.
 
-**Milestone 1:** local multimodal RAG with a LangChain search agent and a
-Streamlit interface. The application does not control equipment. Maintenance
-decisions remain with authorized technicians.
+MaintiDoc supports multimodal PDF search and questions about an uploaded
+photo. Maintenance decisions remain with authorized technicians.
 
 ## What works
 
@@ -19,6 +18,10 @@ decisions remain with authorized technicians.
   citation IDs. It can decline questions unsupported by that evidence.
 - Streamlit PDF upload, resumable indexing, document selection, chat, source
   excerpts, image display, original-page previews and PDF download.
+- Photo attachments, visual observations with Qwen3-VL, and answers confirmed
+  by the selected manual or clarification when the image is ambiguous.
+- Three photo-search ranking modes and a reproducible supervised adaptation
+  benchmark. See [Stage 2](docs/stage2.md) for the measured results.
 
 ## Stack
 
@@ -33,8 +36,8 @@ decisions remain with authorized technicians.
 | Vision LLM | `qwen3-vl:2b-instruct-q4_K_M` through Ollama |
 | Agent / client | LangChain + ChatOllama / Streamlit |
 
-FastAPI, Angular, fine-tuning, MCP, intervention history and tickets are outside
-this milestone. Streamlit directly calls the Python application functions.
+Streamlit directly calls the Python application functions. FastAPI, MCP and
+ticket management are reserved for later milestones.
 
 ## Start everything with Docker Desktop
 
