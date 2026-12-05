@@ -30,6 +30,10 @@ def prepare_image(image_path: Path) -> Image.Image:
             rgba,
         ).convert("RGB")
 
+    return pad_for_clip(rgb)
+
+
+def pad_for_clip(rgb: Image.Image) -> Image.Image:
     side = max(rgb.size)
 
     return ImageOps.pad(

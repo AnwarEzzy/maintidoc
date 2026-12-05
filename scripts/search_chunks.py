@@ -24,33 +24,7 @@ EMBEDDING_DIMENSION = 1024
 EMBEDDING_URL = os.getenv("EMBEDDING_URL", "http://127.0.0.1:8080/embed")
 
 
-def search_chunks(
-    question: str,
-    top_k: int = 3,
-    descriptions_only: bool = False,
-    document: str | None = None,
-    text_only: bool = False,
-) -> VectorStoreQueryResult:
-    question = question.strip()
-
-    if not question:
-        raise ValueError("The question cannot be empty.")
-
-    if top_k < 1:
-        raise ValueError("top_k must be at least 1.")
-    if descriptions_only and text_only:
-        raise ValueError("Choose descriptions_only or text_only, not both.")
-
-    project_root = Path(__file__).resolve().parents[1]
-    load_dotenv(project_root / ".env")
-
-    password = os.getenv("POSTGRES_PASSWORD")
-
-    if not password:
-        raise ValueError(
-            "POSTGRES_PASSWORD is missing from the environment."
-        )
-
+def embed_query(question: str) -> list[float]:
     payload = {
         "inputs": [question],
         "normalize": True,
@@ -97,6 +71,32 @@ def search_chunks(
         raise ValueError(
             "The question embedding contains invalid values."
         )
+    return question_vector
+
+
+def search_chunks(
+    question: str,
+    top_k: int = 3,
+    descriptions_only: bool = False,
+    document: str | None = None,
+    text_only: bool = False,
+    pages: tuple[int, ...] = (),
+) -> VectorStoreQueryResult:
+    question = question.strip()
+    if not question:
+        raise ValueError("The question cannot be empty.")
+    if top_k < 1:
+        raise ValueError("top_k must be at least 1.")
+    if descriptions_only and text_only:
+        raise ValueError("Choose descriptions_only or text_only, not both.")
+
+    project_root = Path(__file__).resolve().parents[1]
+    load_dotenv(project_root / ".env")
+    password = os.getenv("POSTGRES_PASSWORD")
+    if not password:
+        raise ValueError("POSTGRES_PASSWORD is missing from the environment.")
+
+    question_vector = embed_query(question)
 
     database_url = URL.create(
         drivername="postgresql+psycopg2",
@@ -142,6 +142,10 @@ def search_chunks(
             ], condition=FilterCondition.OR))
         if document:
             conditions.append(MetadataFilter(key="document", value=document))
+        if pages:
+            conditions.append(MetadataFilters(filters=[
+                MetadataFilter(key="page", value=page) for page in pages
+            ], condition=FilterCondition.OR))
 
         query = VectorStoreQuery(
             query_embedding=question_vector,

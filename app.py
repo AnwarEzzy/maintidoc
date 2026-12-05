@@ -12,6 +12,8 @@ from PIL import Image
 from scripts.agent import answer_with_agent
 from scripts.ingest_pdf import ingest_pdf
 from scripts.library import list_documents, local_asset, source_pdf
+from scripts.photo import MAX_PHOTO_MB, InvalidPhoto, prepare_photo
+from scripts.photo_rag import PHOTO_QUESTION, answer_about_photo
 
 
 st.set_page_config(page_title="MaintiDoc", layout="wide")
@@ -81,6 +83,8 @@ def display_image(path):
 
 def display_response(message, message_index, document_name):
     st.markdown(message["content"])
+    if message.get("uncertainty"):
+        st.caption(message["uncertainty"])
     sources = message.get("sources", [])
     if any(s["source_type"] == "visual_description" for s in sources):
         st.caption("Cette réponse utilise une description automatique d'image, qui peut contenir des erreurs.")
@@ -186,20 +190,46 @@ for index, message in enumerate(st.session_state["messages"]):
         if message["role"] == "assistant":
             display_response(message, index, document_name)
         else:
+            if message.get("photo"):
+                st.image(message["photo"], width=320)
             st.write(message["content"])
 
-question = st.chat_input("Posez une question sur le PDF…", disabled=selected is None) or suggestion
-if question and selected:
+submission = st.chat_input(
+    "Posez une question ou joignez une photo…", disabled=selected is None,
+    accept_file=True, file_type=["jpg", "jpeg", "png", "webp"],
+    max_upload_size=MAX_PHOTO_MB, max_chars=3000,
+)
+if selected and (submission or suggestion):
+    photo = None
+    question = submission.text.strip() if submission else suggestion
+    if submission and submission.files:
+        try:
+            photo = prepare_photo(submission.files[0].getvalue())
+        except InvalidPhoto as error:
+            st.error(str(error))
+            st.stop()
+        question = question or PHOTO_QUESTION
+    if not question:
+        st.stop()
+
     history = [{"role": m["role"], "content": m["content"]} for m in st.session_state["messages"]]
-    st.session_state["messages"].append({"role": "user", "content": question})
+    turn = {"role": "user", "content": question}
+    if photo:
+        turn["photo"] = photo
+    st.session_state["messages"].append(turn)
     with st.chat_message("user", avatar=":material/person:"):
+        if photo:
+            st.image(photo, width=320)
         st.write(question)
     with st.chat_message("assistant", avatar=":material/menu_book:"):
         try:
             with st.spinner("Recherche dans le document…"), workload_lock():
-                response = answer_with_agent(question, document=selected, history=history)
+                if photo:
+                    response = answer_about_photo(question, photo, document=selected)
+                else:
+                    response = answer_with_agent(question, document=selected, history=history)
             message = {"role": "assistant", "content": response["answer"],
-                       "sources": response["sources"]}
+                       "sources": response["sources"], "uncertainty": response.get("uncertainty")}
             st.session_state["messages"].append(message)
             display_response(message, len(st.session_state["messages"]) - 1, document_name)
         except Exception:

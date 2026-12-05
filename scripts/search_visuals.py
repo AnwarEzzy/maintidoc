@@ -2,10 +2,12 @@ import argparse
 import asyncio
 import os
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 
 import open_clip
 import torch
+from PIL import Image
 from dotenv import load_dotenv
 from llama_index.core.vector_stores import (
     MetadataFilter,
@@ -22,6 +24,7 @@ from scripts.embed_visuals import (
     MODEL_NAME,
     PREPROCESSING,
     PRETRAINED,
+    pad_for_clip,
 )
 
 
@@ -30,7 +33,7 @@ EMBEDDING_MODEL = f"open_clip:{MODEL_NAME}:{PRETRAINED}"
 
 @lru_cache(maxsize=1)
 def load_clip():
-    model, _, _ = open_clip.create_model_and_transforms(
+    model, _, preprocess = open_clip.create_model_and_transforms(
         MODEL_NAME,
         pretrained=PRETRAINED,
         device="cpu",
@@ -40,7 +43,7 @@ def load_clip():
 
     tokenizer = open_clip.get_tokenizer(MODEL_NAME)
 
-    return model, tokenizer
+    return model, tokenizer, preprocess
 
 
 def search_visuals(
@@ -56,17 +59,7 @@ def search_visuals(
     if top_k < 1:
         raise ValueError("top_k must be at least 1.")
 
-    project_root = Path(__file__).resolve().parents[1]
-    load_dotenv(project_root / ".env")
-
-    password = os.getenv("POSTGRES_PASSWORD")
-
-    if not password:
-        raise ValueError(
-            "POSTGRES_PASSWORD is missing from the environment."
-        )
-
-    model, tokenizer = load_clip()
+    model, tokenizer, _ = load_clip()
 
     token_count = len(tokenizer.encode(question)) + 2
 
@@ -79,10 +72,29 @@ def search_visuals(
     tokens = tokenizer([question])
 
     with torch.inference_mode():
-        features = model.encode_text(
-            tokens,
-            normalize=True,
-        )
+        features = model.encode_text(tokens, normalize=True)
+
+    return query_visual_index(features, top_k, document)
+
+
+def search_by_photo(photo: bytes, top_k: int, document: str) -> VectorStoreQueryResult:
+    """Match a prepared photo against images in the selected PDF."""
+    if not document or top_k < 1:
+        raise ValueError("Photo search requires a document and a positive limit.")
+    model, _, preprocess = load_clip()
+    with Image.open(BytesIO(photo)) as image:
+        pixels = preprocess(pad_for_clip(image.convert("RGB"))).unsqueeze(0)
+    with torch.inference_mode():
+        features = model.encode_image(pixels, normalize=True)
+    return query_visual_index(features, top_k, document)
+
+
+def query_visual_index(features, top_k: int, document: str | None) -> VectorStoreQueryResult:
+    project_root = Path(__file__).resolve().parents[1]
+    load_dotenv(project_root / ".env")
+    password = os.getenv("POSTGRES_PASSWORD")
+    if not password:
+        raise ValueError("POSTGRES_PASSWORD is missing from the environment.")
 
     if tuple(features.shape) != (1, EMBEDDING_DIMENSION):
         raise ValueError("Unexpected question embedding shape.")

@@ -1,8 +1,10 @@
 import unittest
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
+from PIL import Image
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -37,6 +39,27 @@ class AppTests(unittest.TestCase):
         app.selectbox[0].select("other.pdf").run()
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state["messages"], [])
+
+    @patch("scripts.library.source_pdf", return_value=None)
+    @patch("scripts.library.list_documents", return_value=[
+        {"document": "manual.pdf", "display_name": "Manual", "passages": 3, "descriptions": 1},
+    ])
+    @patch("scripts.photo_rag.answer_about_photo")
+    def test_chat_photo_submission_uses_the_selected_manual(self, answer, *_):
+        answer.return_value = {"answer": "Précisez le voyant.", "sources": [], "uncertainty": ""}
+        with BytesIO() as buffer:
+            Image.new("RGB", (32, 32), "white").save(buffer, format="PNG")
+            content = buffer.getvalue()
+
+        app = AppTest.from_file(APP, default_timeout=30).run()
+        app.chat_input[0].upload("panel.png", content)
+        app.chat_input[0].set_value("Quel est ce voyant ?").run()
+        self.assertFalse(app.exception)
+        question, photo = answer.call_args.args
+        self.assertEqual(question, "Quel est ce voyant ?")
+        self.assertTrue(photo.startswith(b"\xff\xd8"))
+        self.assertEqual(answer.call_args.kwargs["document"], "manual.pdf")
+        self.assertEqual(app.session_state["messages"][-1]["content"], "Précisez le voyant.")
 
 
 if __name__ == "__main__":
