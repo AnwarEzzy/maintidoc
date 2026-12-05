@@ -44,7 +44,7 @@ def prepare_photo(content: bytes) -> bytes:
 
     try:
         with Image.open(BytesIO(content), formats=list(ACCEPTED_FORMATS)) as original:
-            if original.width * original.height > 25_000_000 or original.n_frames != 1:
+            if original.width * original.height > 25_000_000 or getattr(original, "n_frames", 1) != 1:
                 raise InvalidPhoto("Choisissez une photo fixe de 25 mégapixels maximum.")
             oriented = ImageOps.exif_transpose(original)
             oriented.thumbnail((1280, 1280), Image.Resampling.LANCZOS)

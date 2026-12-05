@@ -18,3 +18,10 @@ class PhotoTests(unittest.TestCase):
     def test_renamed_non_image_is_rejected(self):
         with self.assertRaises(InvalidPhoto):
             prepare_photo(b"%PDF-this-is-not-an-image")
+
+    def test_jpeg_without_animation_metadata_is_accepted(self):
+        with BytesIO() as buffer:
+            Image.new("RGB", (32, 32), "gray").save(buffer, format="JPEG")
+            normalized = prepare_photo(buffer.getvalue())
+        with Image.open(BytesIO(normalized)) as photo:
+            self.assertEqual(photo.format, "JPEG")
