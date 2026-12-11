@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "backbone": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+  "features": [
+    "cross_encoder",
+    "retrieval_rank",
+    "word_overlap",
+    "identifier_match"
+  ],
+  "weights": [
+    1.7079701523152757,
+    0.4902139261057527,
+    0.1468847790587958,
+    0.0009865697004819891
+  ],
+  "dataset_sha256": "0d249b32674dceb0576b94db56e39ca540a8f87b8ab4aefd7f766e5f42c4fdeb"
+}

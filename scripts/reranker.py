@@ -91,7 +91,8 @@ def passage_features(question: str, passages: list[str], scores: np.ndarray) -> 
 
 @lru_cache(maxsize=1)
 def load_head() -> RankingHead:
-    head = RankingHead.model_validate_json(HEAD_PATH.read_text(encoding="utf-8"))
+    path = Path(os.getenv("MAINTIDOC_RERANKER_HEAD") or HEAD_PATH)
+    head = RankingHead.model_validate_json(path.read_text(encoding="utf-8"))
     if (head.backbone, head.revision, head.features) != (MODEL_ID, REVISION, FEATURES):
         raise ValueError("Le modèle de classement et son adaptateur ne correspondent pas.")
     if len(head.weights) != len(FEATURES) or not np.isfinite(head.weights).all():

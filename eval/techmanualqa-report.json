@@ -1,0 +1,39 @@
+{
+  "dataset": "techmanualqa.json",
+  "dataset_sha256": "0d249b32674dceb0576b94db56e39ca540a8f87b8ab4aefd7f766e5f42c4fdeb",
+  "train_questions": 160,
+  "train_labeled_pairs": 1440,
+  "test_questions": 41,
+  "test_labeled_pairs": 369,
+  "metrics": {
+    "none": {
+      "nDCG@5": 1.0,
+      "MRR@10": 1.0
+    },
+    "base": {
+      "nDCG@5": 0.9729948600174237,
+      "MRR@10": 0.9634146341463414
+    },
+    "adapted": {
+      "nDCG@5": 1.0,
+      "MRR@10": 1.0
+    }
+  },
+  "by_language": {
+    "en": {
+      "none": {
+        "nDCG@5": 1.0,
+        "MRR@10": 1.0
+      },
+      "base": {
+        "nDCG@5": 0.9729948600174237,
+        "MRR@10": 0.9634146341463414
+      },
+      "adapted": {
+        "nDCG@5": 1.0,
+        "MRR@10": 1.0
+      }
+    }
+  },
+  "elapsed_seconds": 202.77
+}
