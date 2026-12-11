@@ -9,7 +9,7 @@ import streamlit as st
 def request(method: str, path: str, **kwargs):
     url = os.getenv("MAINTIDOC_API_URL", "http://127.0.0.1:8000")
     token = st.session_state.get("maintidoc_token", "")
-    with httpx.Client(base_url=url, timeout=340, trust_env=False) as client:
+    with httpx.Client(base_url=url, timeout=660, trust_env=False) as client:
         response = client.request(method, path, headers={"Authorization": f"Bearer {token}"}, **kwargs)
     response.raise_for_status()
     return response.json()

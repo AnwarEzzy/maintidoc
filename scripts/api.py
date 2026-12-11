@@ -6,6 +6,7 @@ import hmac
 import logging
 import os
 import threading
+import httpx
 from collections import defaultdict, deque
 from functools import lru_cache
 from time import monotonic
@@ -107,7 +108,8 @@ async def conflict(request: Request, error: TicketConflict):
 
 
 @app.exception_handler(RuntimeError)
-async def unavailable(request: Request, error: RuntimeError):
+@app.exception_handler(httpx.HTTPError)
+async def unavailable(request: Request, error: Exception):
     logging.warning("MaintiDoc operation failed at %s", request.url.path)
     return JSONResponse(status_code=503, content={"detail": "Le service est momentanément indisponible."})
 

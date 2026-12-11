@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+import httpx
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -14,6 +15,16 @@ from scripts.api import app, requests_by_operator
 
 
 class ApiTests(unittest.TestCase):
+    @patch("scripts.agent.answer_with_agent", side_effect=httpx.ReadTimeout("local inference timed out"))
+    def test_inference_timeout_is_controlled_and_releases_the_worker(self, generate):
+        for _ in range(2):
+            result = self.client.post("/ask", headers=self.tech, json={
+                "document": "allowed.pdf", "question": "Que signifie le voyant ?",
+            })
+            self.assertEqual(result.status_code, 503)
+            self.assertNotIn("timed out", result.text)
+        self.assertEqual(generate.call_count, 2)
+
     def setUp(self):
         tmp = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, {

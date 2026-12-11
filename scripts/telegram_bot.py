@@ -39,7 +39,7 @@ async def request(user_id: int, method: str, path: str, **kwargs):
     token = os.environ["MAINTIDOC_BOT_API_KEY"]
     host = os.getenv("MAINTIDOC_API_URL", "http://127.0.0.1:8000")
     try:
-        async with httpx.AsyncClient(base_url=host, timeout=340, trust_env=False) as client:
+        async with httpx.AsyncClient(base_url=host, timeout=660, trust_env=False) as client:
             response = await client.request(method, path, headers={
                 "Authorization": f"Bearer {token}",
                 "X-Telegram-User": str(user_id),
