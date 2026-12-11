@@ -37,6 +37,13 @@ au travail déjà effectué. La feuille de route complémentaire mentionne Qdran
 L'API FastAPI et les autres livrables s'appuient sur l'index PGVector existant.
 
 Le déploiement validé est local avec Docker Compose et GPU NVIDIA.
+L'essai photographique réel via l'API a retourné HTTP 200 en 361,6 secondes.
+La réponse associe STATUS orange à l'inspection du filtre et cite la page 1
+du manuel fictif MX-10. Un premier essai avait dépassé le délai du client.
+Le délai des clients connectés a été porté à 660 secondes pour couvrir les
+deux appels successifs aux modèles et la recherche visuelle. Un test vérifie
+le retour HTTP 503 et la libération du verrou lorsque l'inférence expire.
+Cette mesure sur une seule photographie ne constitue pas un profil de charge.
 Les ports hôtes Web, API et embeddings sont configurables dans `.env`.
 Sur le PC de démonstration, les ports libres choisis sont respectivement
 18051, 18000 et 18080. Les valeurs usuelles de l'exemple sont 8501, 8000 et 8080.
