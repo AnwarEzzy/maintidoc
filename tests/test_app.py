@@ -1,4 +1,5 @@
 import unittest
+import os
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
@@ -10,6 +11,27 @@ APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
 class AppTests(unittest.TestCase):
+    @patch.dict(os.environ, {"MAINTIDOC_SECURE_WEB": "1"})
+    @patch("scripts.library.source_pdf", return_value=None)
+    @patch("scripts.library.list_documents", return_value=[
+        {"document": "manual.pdf", "display_name": "Manuel visible"},
+        {"document": "restricted.pdf", "display_name": "Manuel réservé"},
+    ])
+    @patch("scripts.web_maintenance.request")
+    def test_secure_web_requires_login_and_filters_the_library(self, request, *_):
+        request.side_effect = lambda _, path: {
+            "/me": {"id": "lea", "equipment": [], "can_approve": False},
+            "/documents": [{"id": "manual.pdf", "name": "Manuel visible"}],
+        }[path]
+        app = AppTest.from_file(APP, default_timeout=30).run()
+        self.assertFalse(app.exception)
+        self.assertFalse(app.chat_input)
+        app.session_state["maintidoc_token"] = "test-token"
+        app.run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox[0].options, ["Manuel visible"])
+        self.assertFalse(app.get("file_uploader"))
+
     @patch("scripts.library.list_documents", return_value=[])
     def test_empty_library_offers_upload_and_disables_questions(self, _):
         app = AppTest.from_file(APP, default_timeout=30).run()

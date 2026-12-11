@@ -1,6 +1,8 @@
 """Streamlit client: upload a PDF, index it, and ask the scoped LangChain agent."""
 
 import logging
+import os
+import base64
 import threading
 from html import escape
 from pathlib import Path
@@ -14,6 +16,7 @@ from scripts.ingest_pdf import ingest_pdf
 from scripts.library import list_documents, local_asset, source_pdf
 from scripts.photo import MAX_PHOTO_MB, InvalidPhoto, prepare_photo
 from scripts.photo_rag import PHOTO_QUESTION, answer_about_photo
+from scripts.web_maintenance import request, show_maintenance, sign_in
 
 
 st.set_page_config(page_title="MaintiDoc", layout="wide")
@@ -50,7 +53,7 @@ def queue_question(question):
     st.session_state["suggested_question"] = question
 
 
-def show_workspace(document_name):
+def show_workspace(document_name, secure_web=False):
     if document_name:
         label = "Document consulté"
         title = escape(document_name)
@@ -58,7 +61,8 @@ def show_workspace(document_name):
     else:
         label = "Bibliothèque"
         title = "Consulter un document"
-        intro = "Ajoutez un PDF dans la barre latérale pour commencer."
+        intro = ("Aucun PDF n’est associé à ce compte." if secure_web
+                 else "Ajoutez un PDF dans la barre latérale pour commencer.")
     st.html(f"""
         <section class="md-workspace">
             <div class="md-file-label">{label}</div>
@@ -123,8 +127,18 @@ def display_response(message, message_index, document_name):
 st.session_state.setdefault("messages", [])
 with st.sidebar:
     st.html('<div class="md-brand">MaintiDoc</div>')
+    secure_web = os.getenv("MAINTIDOC_SECURE_WEB") == "1"
+    if secure_web:
+        identity = sign_in()
+        if identity is None:
+            st.title("Connexion à MaintiDoc")
+            st.stop()
+        show_maintenance(identity)
     try:
         documents = list_documents()
+        if secure_web:
+            allowed = {doc["id"] for doc in request("GET", "/documents")}
+            documents = [doc for doc in documents if doc["document"] in allowed]
     except Exception:
         logging.exception("Document library unavailable")
         documents = []
@@ -136,19 +150,20 @@ with st.sidebar:
     library = st.container()
 
     # Handle uploads before constructing the selection widget, which owns its key.
-    with st.expander("Ajouter un PDF", expanded=not names):
-        upload = st.file_uploader("Fichier PDF", type=["pdf"], label_visibility="collapsed")
-        st.caption("Le PDF doit contenir du texte sélectionnable.")
-        if st.button("Préparer le PDF", disabled=upload is None, type="primary", width="stretch"):
-            try:
-                with st.spinner("Préparation du PDF… Cela peut prendre quelques minutes."), workload_lock():
-                    report = ingest_pdf(upload.getvalue(), upload.name)
-                st.session_state["selected_document"] = report["document"]
-                st.session_state["messages"] = []
-                st.rerun()
-            except Exception:
-                logging.exception("PDF ingestion failed")
-                st.error("Le PDF n’a pas pu être préparé. Vérifiez le fichier, puis réessayez.")
+    if not secure_web:
+        with st.expander("Ajouter un PDF", expanded=not names):
+            upload = st.file_uploader("Fichier PDF", type=["pdf"], label_visibility="collapsed")
+            st.caption("Le PDF doit contenir du texte sélectionnable.")
+            if st.button("Préparer le PDF", disabled=upload is None, type="primary", width="stretch"):
+                try:
+                    with st.spinner("Préparation du PDF… Cela peut prendre quelques minutes."), workload_lock():
+                        report = ingest_pdf(upload.getvalue(), upload.name)
+                    st.session_state["selected_document"] = report["document"]
+                    st.session_state["messages"] = []
+                    st.rerun()
+                except Exception:
+                    logging.exception("PDF ingestion failed")
+                    st.error("Le PDF n’a pas pu être préparé. Vérifiez le fichier, puis réessayez.")
 
     with library:
         if names:
@@ -174,7 +189,7 @@ if st.session_state.get("conversation_document") != selected:
     st.session_state["conversation_document"] = selected
 
 document_name = display_names.get(selected, "")
-show_workspace(document_name)
+show_workspace(document_name, secure_web)
 
 suggestion = st.session_state.pop("suggested_question", None)
 if selected and not st.session_state["messages"] and not suggestion:
@@ -224,7 +239,12 @@ if selected and (submission or suggestion):
     with st.chat_message("assistant", avatar=":material/menu_book:"):
         try:
             with st.spinner("Recherche dans le document…"), workload_lock():
-                if photo:
+                if secure_web:
+                    response = request("POST", "/ask", json={
+                        "document": selected, "question": question,
+                        "photo_base64": base64.b64encode(photo).decode("ascii") if photo else None,
+                    })
+                elif photo:
                     response = answer_about_photo(question, photo, document=selected)
                 else:
                     response = answer_with_agent(question, document=selected, history=history)
