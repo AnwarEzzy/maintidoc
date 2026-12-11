@@ -1,0 +1,21 @@
+name: MaintiDoc tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the locked application image
+        run: docker build -t maintidoc-ci .
+      - name: Test application and MCP integration
+        run: docker run --rm maintidoc-ci python -m unittest discover -s tests
+      - name: Evaluate access and citation scenarios
+        run: docker run --rm maintidoc-ci python -m scripts.evaluate_access

@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -61,3 +62,21 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(AccessDenied):
             create_ticket(other, self.draft, token)
         self.assertEqual(open_tickets(self.operator, "MX-10"), [])
+
+    def test_concurrent_retries_create_one_ticket(self):
+        request = prepare(self.operator, self.draft)
+        token = issue_approval(self.operator, request["id"], self.draft)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(
+                lambda _: create_ticket(self.operator, self.draft, token), range(8),
+            ))
+        self.assertEqual({result["id"] for result in results}, {request["id"]})
+        self.assertTrue(all(result["status"] == "created" for result in results))
+        self.assertEqual(len(open_tickets(self.operator, "MX-10")), 1)
+
+    def test_expired_approval_is_rejected(self):
+        request = prepare(self.operator, self.draft)
+        with patch("scripts.maintenance.time.time", return_value=1):
+            token = issue_approval(self.operator, request["id"], self.draft)
+        with self.assertRaises(AccessDenied):
+            create_ticket(self.operator, self.draft, token)
