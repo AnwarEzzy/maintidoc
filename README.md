@@ -22,6 +22,10 @@ photo. Maintenance decisions remain with authorized technicians.
   by the selected manual or clarification when the image is ambiguous.
 - Three photo-search ranking modes and a reproducible supervised adaptation
   benchmark. See [Stage 2](docs/stage2.md) for the measured results.
+- FastAPI identities, document/equipment permissions and private Telegram
+  questions, photographs, intervention history and ticket review.
+- A LangGraph approval workflow, MCP maintenance tools and persistent tickets
+  protected by content-bound approval and transactional idempotence.
 
 ## Stack
 
@@ -34,14 +38,22 @@ photo. Maintenance decisions remain with authorized technicians.
 | Vector storage | PostgreSQL 17 + pgvector in Docker |
 | Text LLM | `qwen3:4b-instruct-2507-q4_K_M` through Ollama |
 | Vision LLM | `qwen3-vl:2b-instruct-q4_K_M` through Ollama |
-| Agent / client | LangChain + ChatOllama / Streamlit |
+| Agent / clients | LangChain, LangGraph / Streamlit, aiogram Telegram |
+| Backend / tools | FastAPI / MCP Python SDK with local stdio transport |
+| Maintenance persistence | SQLite on the shared data volume |
 
-Streamlit directly calls the Python application functions. FastAPI, MCP and
-ticket management are reserved for later milestones.
+The connected Web client and Telegram use FastAPI. The local PDF preparation
+mode calls the Python ingestion functions. See the
+[integrated setup and approval guide](docs/stages3-4.md).
+The [audited-extract benchmark](docs/techmanualqa.md) records the adaptation
+results, provenance and remaining corpus limitations.
+See the [validation record](docs/validation.md) for tested behavior and
+the remaining real-account and domain-corpus checks.
 
 ## Start everything with Docker Desktop
 
-The Compose project contains **app**, **ollama**, **embeddings** and **postgres**.
+The Compose project contains **app**, **api**, **ollama**, **embeddings** and **postgres**.
+The optional **telegram** profile runs the bot after its credentials are configured.
 The default Ollama service uses an NVIDIA GPU through Docker Desktop/WSL2.
 
 One-time setup: create `.env` from `.env.example`, set `POSTGRES_PASSWORD`, then:
@@ -55,7 +67,7 @@ models are downloaded once before the app starts. Existing models can also
 be mounted read-only; see [the Docker guide](docs/docker.md).
 
 After setup, open **Docker Desktop → Containers → maintidoc → Start** to
-start all four containers. Once `app` is healthy, open
+start the containers. Once `app` is healthy, open
 **http://127.0.0.1:8501**. No separate terminal, Windows Python environment or
 native Ollama application is needed for this mode.
 

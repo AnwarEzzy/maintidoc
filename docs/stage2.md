@@ -1,5 +1,9 @@
 # Étape 2 — Questions avec photo et classement des sources
 
+Une seconde expérience utilise les extraits audités de TechManualQA.
+Sa provenance, ses limites et ses résultats sont décrits dans
+[le rapport TechManualQA](techmanualqa.md).
+
 ## Démonstration
 
 1. Lancer le groupe `maintidoc` dans Docker Desktop et ouvrir http://127.0.0.1:8501.
