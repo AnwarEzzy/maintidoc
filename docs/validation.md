@@ -1,7 +1,7 @@
 # Résultats et périmètre de validation
 
 Les échanges API, MCP et SQLite ont été exécutés localement dans Docker.
-La suite complète comporte 38 tests réussis sur l'image de l'application.
+La suite complète comporte 40 tests réussis dans Docker.
 Les tests d'approbation couvrent la relecture du brouillon, le refus d'une autre
 identité, l'annulation, la signature du contenu exact, l'expiration et huit
 tentatives concurrentes aboutissant au même ticket.
@@ -25,6 +25,10 @@ Le benchmark TechManualQA utilise 1 440 paires d'entraînement dérivées
 d'extraits audités et 369 paires de test provenant de quatre autres manuels.
 La fusion et la tête adaptée obtiennent chacune 1,000 en nDCG@5 et MRR@10.
 Les négatifs issus d'autres manuels rendent la tâche facile.
+Une variante avec 158 candidats du même manuel au test donne un nDCG@5 de
+0,9400 pour la fusion seule, 0,9410 pour MiniLM standard et 0,9368 pour la
+tête adaptée. Dans cette variante, l'adaptation est derrière les deux
+références. Les labels des candidats restent à vérifier sur le corpus métier.
 Le rapport détaillé précise l'audit, les références et les limites.
 [Rapport d'adaptation](techmanualqa.md)
 

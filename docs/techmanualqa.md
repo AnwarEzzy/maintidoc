@@ -53,3 +53,35 @@ L'import vérifie l'empreinte MD5 publiée de l'archive.
 Les manifestes, données dérivées, scores et rapports sont dans
 `data/processed/techmanualqa`. L'empreinte SHA-256 des exemples est inscrite
 dans la tête versionnée et le rapport.
+
+## Variante avec des passages du même manuel
+
+L'option `--same-manual` introduit jusqu'à quatre extraits d'autres pages du
+manuel demandé parmi les huit candidats négatifs. Chaque extrait correspond
+à une autre question auditée. Le classement doit donc distinguer des passages
+qui concernent le même équipement. Les manuels d'entraînement et de test
+restent disjoints.
+
+```powershell
+uv run python -m scripts.import_techmanualqa data/processed/TechManualQA_700.zip --same-manual --output data/processed/techmanualqa-same-manual
+docker compose run --rm --no-deps -T app python -m scripts.benchmark_stage2 --dataset data/processed/techmanualqa-same-manual/techmanualqa.json --output data/processed/techmanualqa-same-manual --head data/processed/techmanualqa-same-manual/reranker.json
+```
+
+Ce protocole produit 634 candidats négatifs du même manuel à l'entraînement
+et 158 au test. Leurs étiquettes de pertinence sont dérivées automatiquement.
+Un extrait associé à une autre question peut aussi aider à répondre à la
+question cible. La validation humaine de ces étiquettes et un corpus
+représentatif du contexte de maintenance restent nécessaires pour généraliser
+les résultats.
+
+| Classement | nDCG@5 | MRR@10 |
+| --- | ---: | ---: |
+| Fusion seule | 0,9400 | 0,9195 |
+| MiniLM standard | 0,9410 | 0,9215 |
+| MiniLM adapté | 0,9368 | 0,9154 |
+
+Le classement standard est légèrement devant la fusion seule sur ces
+41 questions. L'adaptation obtient un score inférieur aux deux références.
+La fusion seule reste activée par défaut.
+[Rapport complet](../eval/techmanualqa-same-manual-report.json) et
+[poids de l'expérience](../models/techmanualqa-same-manual-reranker.json).
