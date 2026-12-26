@@ -58,11 +58,13 @@ chat reste en session et les photographies restent temporaires.
 ## Telegram
 
 Créer un bot avec BotFather et placer son jeton dans `TELEGRAM_BOT_TOKEN` de `.env`.
-Dans `MAINTIDOC_IDENTITIES`, ajouter le `telegram_id` numérique du technicien
-à son identité existante. La clé interne `MAINTIDOC_BOT_API_KEY` relie le bot à
-l'API. Les droits documentaires et d'approbation sont vérifiés par le backend.
+Associer le compte Telegram à l'opérateur local existant. Remplacer le numéro
+de l'exemple par l'identifiant Telegram numérique du technicien. La commande
+conserve sa clé Web et ses permissions. La clé interne `MAINTIDOC_BOT_API_KEY`
+relie le bot à l'API.
 
 ```powershell
+uv run python -m scripts.configure_access --link-operator technicien-local --telegram-id 123456789
 docker compose --profile telegram up -d telegram
 ```
 
