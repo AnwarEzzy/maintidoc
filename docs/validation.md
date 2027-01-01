@@ -48,6 +48,12 @@ Le délai des clients connectés a été porté à 660 secondes pour couvrir les
 deux appels successifs aux modèles et la recherche visuelle. Un test vérifie
 le retour HTTP 503 et la libération du verrou lorsque l'inférence expire.
 Cette mesure sur une seule photographie ne constitue pas un profil de charge.
+Le 1er janvier 2027, un nouvel essai via l'API a retrouvé l'inspection du
+filtre et cité la page 1 en 116,8 secondes. Une image uniforme a suscité une
+demande de photo plus nette et la consultation de l'historique MX-10 a répondu
+via MCP. Les 40 tests Docker et les 150 scénarios d'accès ont repassé.
+Le conteneur Telegram a confirmé l'identité du bot auprès de l'API Telegram.
+Le test depuis le compte du technicien reste à réaliser.
 Les ports hôtes Web, API et embeddings sont configurables dans `.env`.
 Sur le PC de démonstration, les ports libres choisis sont respectivement
 18051, 18000 et 18080. Les valeurs usuelles de l'exemple sont 8501, 8000 et 8080.
