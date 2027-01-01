@@ -13,9 +13,12 @@ la préparation du brouillon et l'approbation par son bouton.
 
 Le 1er janvier 2027, le compte du technicien a été associé au bot réel.
 Dans Telegram, le bot a répondu à `/start` et `/history MX-10` a affiché
-deux interventions, INT-104 et INT-127. L'essai réseau confirme la
-consultation de l'historique via MCP. Il reste à vérifier depuis Telegram
-la réponse à une photo et l'approbation d'un ticket.
+deux interventions, INT-104 et INT-127. Après réception de la photo du panneau
+MX-10, le bot a répondu que le voyant orange signalait une inspection du
+filtre et a cité la page 1 de `maintenance_demo.pdf`.
+La commande `/create_ticket MX-10` a ensuite affiché un brouillon avec
+ces références. Après l'approbation dans Telegram, le bot a confirmé la
+création et la consultation des tickets ouverts via MCP a retrouvé le ticket.
 
 L'évaluation locale d'accès comprend 150 scénarios sur dix identités.
 Les 150 passent, dont dix scénarios vérifiant le transport des citations.
