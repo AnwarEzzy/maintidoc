@@ -6,12 +6,16 @@ Les tests d'approbation couvrent la relecture du brouillon, le refus d'une autre
 identité, l'annulation, la signature du contenu exact, l'expiration et huit
 tentatives concurrentes aboutissant au même ticket.
 
-Le client Telegram est vérifié avec des mises à jour injectées dans aiogram.
-Le téléchargement de la photographie et les appels Telegram sont simulés.
-Le test vérifie la question envoyée à FastAPI, les références retournées, la
-préparation du brouillon et l'approbation par son bouton.
-L'essai réseau avec BotFather et un compte de technicien reste à réaliser
-avec le jeton et l'identifiant fournis par le propriétaire.
+Les tests automatisés du client Telegram injectent des mises à jour dans
+aiogram et simulent le téléchargement de la photo et les appels Telegram.
+Ils vérifient la question envoyée à FastAPI, les références retournées,
+la préparation du brouillon et l'approbation par son bouton.
+
+Le 1er janvier 2027, le compte du technicien a été associé au bot réel.
+Dans Telegram, le bot a répondu à `/start` et `/history MX-10` a affiché
+deux interventions, INT-104 et INT-127. L'essai réseau confirme la
+consultation de l'historique via MCP. Il reste à vérifier depuis Telegram
+la réponse à une photo et l'approbation d'un ticket.
 
 L'évaluation locale d'accès comprend 150 scénarios sur dix identités.
 Les 150 passent, dont dix scénarios vérifiant le transport des citations.
@@ -51,9 +55,7 @@ Cette mesure sur une seule photographie ne constitue pas un profil de charge.
 Le 1er janvier 2027, un nouvel essai via l'API a retrouvé l'inspection du
 filtre et cité la page 1 en 116,8 secondes. Une image uniforme a suscité une
 demande de photo plus nette et la consultation de l'historique MX-10 a répondu
-via MCP. Les 40 tests Docker et les 150 scénarios d'accès ont repassé.
-Le conteneur Telegram a confirmé l'identité du bot auprès de l'API Telegram.
-Le test depuis le compte du technicien reste à réaliser.
+via MCP. Les 40 tests Docker et les 150 scénarios d'accès ont de nouveau réussi.
 Les ports hôtes Web, API et embeddings sont configurables dans `.env`.
 Sur le PC de démonstration, les ports libres choisis sont respectivement
 18051, 18000 et 18080. Les valeurs usuelles de l'exemple sont 8501, 8000 et 8080.
