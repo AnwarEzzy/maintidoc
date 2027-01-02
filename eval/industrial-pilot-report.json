@@ -1,0 +1,53 @@
+{
+  "dataset": "industrial-pilot.json",
+  "dataset_sha256": "2d18a40b593e7ed00afe0e7eb9fead3fbf7092e1ac35448c04dea4f42c98be43",
+  "train_questions": 40,
+  "train_labeled_pairs": 800,
+  "test_questions": 24,
+  "test_labeled_pairs": 288,
+  "metrics": {
+    "none": {
+      "nDCG@5": 0.9692441461309548,
+      "MRR@10": 0.9583333333333334
+    },
+    "base": {
+      "nDCG@5": 0.9791666666666666,
+      "MRR@10": 0.9722222222222222
+    },
+    "adapted": {
+      "nDCG@5": 0.9791666666666666,
+      "MRR@10": 0.9722222222222222
+    }
+  },
+  "by_language": {
+    "en": {
+      "none": {
+        "nDCG@5": 0.9692441461309548,
+        "MRR@10": 0.9583333333333334
+      },
+      "base": {
+        "nDCG@5": 1.0,
+        "MRR@10": 1.0
+      },
+      "adapted": {
+        "nDCG@5": 1.0,
+        "MRR@10": 1.0
+      }
+    },
+    "fr": {
+      "none": {
+        "nDCG@5": 0.9692441461309548,
+        "MRR@10": 0.9583333333333334
+      },
+      "base": {
+        "nDCG@5": 0.9583333333333334,
+        "MRR@10": 0.9444444444444445
+      },
+      "adapted": {
+        "nDCG@5": 0.9583333333333334,
+        "MRR@10": 0.9444444444444445
+      }
+    }
+  },
+  "elapsed_seconds": 39.99
+}

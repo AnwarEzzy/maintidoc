@@ -39,10 +39,13 @@ références. Les labels des candidats restent à vérifier sur le corpus métie
 Le rapport détaillé précise l'audit, les références et les limites.
 [Rapport d'adaptation](techmanualqa.md)
 
-La validation pédagogique finale demande encore un corpus métier autorisé
-couvrant les familles d'équipements retenues et une évaluation représentative
-des questions, photographies et négatifs difficiles. Le manuel MX-10 et
+Un pilote métier couvre désormais deux familles d'équipements avec quatre
+publications DOE, 800 paires d'entraînement et 288 paires de test. La comparaison
+est exécutée avec des documents séparés. L'évaluation pédagogique complète
+demande encore une relecture indépendante des candidats et une validation
+sur des questions et des photos représentatives. Le manuel MX-10 et
 l'historique d'interventions sont des données de démonstration fictives.
+[Corpus pilote et résultats](corpus-metier.md)
 La version intégrée conserve PGVector, conformément au premier énoncé et
 au travail déjà effectué. La feuille de route complémentaire mentionne Qdrant.
 L'API FastAPI et les autres livrables s'appuient sur l'index PGVector existant.
