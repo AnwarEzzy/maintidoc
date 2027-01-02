@@ -1,13 +1,15 @@
 # Démarrer MaintiDoc depuis Docker Desktop
 
-## Les quatre conteneurs
+## Les services du groupe MaintiDoc
 
 ```mermaid
 flowchart TD
-    B[Navigateur - localhost:8501] --> A[app - Streamlit, LangChain et LlamaIndex]
-    A --> P[postgres:5432 - PGVector]
-    A --> E[embeddings:80 - TEI et BGE-M3]
-    A --> O[ollama:11434 - Qwen et Qwen-VL - GPU NVIDIA]
+    B[Navigateur] --> A[app - Streamlit]
+    A --> D[api - FastAPI]
+    T[telegram - profil facultatif] --> D
+    D --> P[postgres:5432 - PGVector]
+    D --> E[embeddings:80 - TEI et BGE-M3]
+    D --> O[ollama:11434 - Qwen et Qwen-VL - GPU NVIDIA]
 ```
 
 Les noms `postgres`, `embeddings` et `ollama` sont des adresses sur le réseau
@@ -126,3 +128,15 @@ Références : [distribution Ollama v0.40.16](https://github.com/ollama/ollama/r
 [GPU dans Docker Desktop](https://docs.docker.com/desktop/features/gpu/),
 [GPU dans Compose](https://docs.docker.com/compose/how-tos/gpu-support/),
 [uv dans Docker](https://docs.astral.sh/uv/guides/integration/docker/).
+## Mémoire du modèle et délai de réponse
+
+Le client Web connecté et le bot Telegram appellent la même API. Celle-ci
+conserve le modèle textuel en mémoire pendant deux minutes via
+`MAINTIDOC_AGENT_KEEP_ALIVE`. Les appels successifs de l'agent réutilisent ainsi
+le modèle chargé.
+
+Pour une carte graphique avec peu de mémoire, le fichier `.env` peut définir
+`MAINTIDOC_OLLAMA_KV_CACHE_TYPE=q8_0` avec
+`MAINTIDOC_OLLAMA_FLASH_ATTENTION=1`. Ollama utilise alors moins de mémoire pour
+le contexte. Le réglage par défaut du cache est `f16`.
+[Réglages Ollama](https://docs.ollama.com/faq#how-can-i-set-the-quantization-type-for-the-kv-cache)

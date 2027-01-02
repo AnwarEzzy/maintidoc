@@ -8,6 +8,7 @@ x-document-services: &document-services
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   EMBEDDING_URL: http://embeddings:80/embed
   OLLAMA_BASE_URL: http://ollama:11434
+  MAINTIDOC_AGENT_KEEP_ALIVE: ${MAINTIDOC_AGENT_KEEP_ALIVE:-2m}
   MAINTIDOC_RERANKER: ${MAINTIDOC_RERANKER:-none}
   MAINTIDOC_RERANKER_HEAD: ${MAINTIDOC_RERANKER_HEAD:-models/stage2-reranker.json}
 
@@ -70,6 +71,8 @@ services:
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_NOPRUNE: "1"
       OLLAMA_NO_CLOUD: "1"
+      OLLAMA_FLASH_ATTENTION: ${MAINTIDOC_OLLAMA_FLASH_ATTENTION:-1}
+      OLLAMA_KV_CACHE_TYPE: ${MAINTIDOC_OLLAMA_KV_CACHE_TYPE:-f16}
     ports:
       # Native Ollama can keep port 11434; container clients use ollama:11434.
       - "127.0.0.1:11435:11434"
@@ -96,7 +99,6 @@ services:
     init: true
     environment:
       <<: *document-services
-      MAINTIDOC_AGENT_KEEP_ALIVE: 2m
       MAINTIDOC_API_URL: http://api:8000
       MAINTIDOC_SECURE_WEB: ${MAINTIDOC_SECURE_WEB:-0}
     ports:

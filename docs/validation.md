@@ -62,6 +62,14 @@ Le 1er janvier 2027, un nouvel essai via l'API a retrouvé l'inspection du
 filtre et cité la page 1 en 116,8 secondes. Une image uniforme a suscité une
 demande de photo plus nette et la consultation de l'historique MX-10 a répondu
 via MCP. Les 40 tests Docker et les 150 scénarios d'accès ont de nouveau réussi.
+
+Sur ce PC, l'API garde désormais le modèle textuel chargé entre les appels
+de l'agent. Avec le cache Ollama `q8_0`, un essai du 2 janvier a retourné la
+réponse texte citant la page 1 en 39,4 secondes à froid et en 6,5 secondes
+lors d'une répétition avec le même modèle déjà chargé. L'essai photo suivant
+a retrouvé l'inspection du filtre avec la page 1 en 92,8 secondes.
+Ces temps correspondent à un poste et à une question de démonstration.
+
 Les ports hôtes Web, API et embeddings sont configurables dans `.env`.
 Sur le PC de démonstration, les ports libres choisis sont respectivement
 18051, 18000 et 18080. Les valeurs usuelles de l'exemple sont 8501, 8000 et 8080.
